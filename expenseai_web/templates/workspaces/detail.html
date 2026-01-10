@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Workspace details') }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <a href="{{ url_for('expenseai_web.list_workspaces_page') }}" class="text-decoration-none small">← {{ _('Back to workspaces') }}</a>
+      <h1 class="h3 mb-0">{{ workspace.name }}</h1>
+      <div class="text-muted small">{{ workspace.contractor_name }} · {{ workspace.contractor_gst or '—' }}</div>
+    </div>
+    <span class="badge bg-light text-dark border">ID: {{ workspace.id }}</span>
+  </div>
+
+  {% if overdue %}
+  <div class="alert alert-warning d-flex align-items-center" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <div>
+      {{ _('This workspace is overdue since') }} {{ workspace.end_date }}.
+      {{ _('We have notified the contact at') }} {{ contact_email or workspace.contractor_name }}.
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">{{ _('Contract value') }}</div>
+          <div class="h5 mb-0">{{ workspace.quotation_amount or '—' }}</div>
+          <div class="small text-muted">{{ _('From scope and quotation') }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">{{ _('Invoices received') }}</div>
+          <div class="h5 mb-0">{{ stats.invoice_count }}</div>
+          {% set contract_value = (workspace.quotation_amount or 0) | float %}
+          {% if contract_value %}
+            <div class="small text-muted">{{ _('Total value:') }} {{ stats.received_value }} ({{ (stats.received_value / contract_value * 100) | round(1) }}% {{ _('of contract') }})</div>
+          {% else %}
+            <div class="small text-muted">{{ _('Total value:') }} {{ stats.received_value }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">{{ _('Verified / Confirmed') }}</div>
+          <div class="h5 mb-0">{{ stats.verified_count }} / {{ stats.confirmed_count }}</div>
+          <div class="small text-muted">{{ _('Processing ready / compliance ready') }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">{{ _('Inquiry / Pending') }}</div>
+          <div class="h5 mb-0">{{ stats.inquiry_count }} / {{ stats.pending_count }}</div>
+          <div class="small text-muted">{{ _('Needs follow-up / still running') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h5 mb-0">{{ _('Details') }}</h2>
+            <small class="text-muted">{{ _('Contract scope and payment schedule') }}</small>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info small" role="alert">
+            {{ _('Edit the workspace details and contact below. Updates take effect immediately for future uploads.') }}
+          </div>
+          <form
+            id="workspaceEditForm"
+            class="row g-3 mb-4"
+            method="post"
+            novalidate
+            action="{{ url_for('expenseai_invoices.update_workspace', workspace_id=workspace.id) }}"
+            data-success-text="{{ _('Saved successfully. Reloading...') }}"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6">
+              <label class="form-label" for="wsName">{{ _('Workspace name') }}</label>
+              <input class="form-control" id="wsName" name="name" value="{{ workspace.name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsContractorName">{{ _('Contractor name') }}</label>
+              <input class="form-control" id="wsContractorName" name="contractor_name" value="{{ workspace.contractor_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsContractorEmail">{{ _('Contractor email') }}</label>
+              <input type="email" class="form-control" id="wsContractorEmail" name="contractor_email" value="{{ workspace.contractor_email or contact_email or '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsContractorPhone">{{ _('Contractor phone') }}</label>
+              <input class="form-control" id="wsContractorPhone" name="contractor_phone" value="{{ workspace.contractor_phone or contact_phone or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsContractorGst">{{ _('Contractor GST') }}</label>
+              <input class="form-control" id="wsContractorGst" name="contractor_gst" value="{{ workspace.contractor_gst or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsPaymentCycle">{{ _('Payment cycle') }}</label>
+              <input class="form-control" id="wsPaymentCycle" name="payment_cycle" value="{{ workspace.payment_cycle or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsPaymentDuration">{{ _('Payment duration (days)') }}</label>
+              <input type="number" class="form-control" id="wsPaymentDuration" name="payment_duration_days" value="{{ workspace.payment_duration_days or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsQuotation">{{ _('Quotation amount') }}</label>
+              <input type="number" step="0.01" class="form-control" id="wsQuotation" name="quotation_amount" value="{{ workspace.quotation_amount or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsStartDate">{{ _('Start date') }}</label>
+              <input type="date" class="form-control" id="wsStartDate" name="start_date" value="{{ workspace.start_date.strftime('%Y-%m-%d') if workspace.start_date else '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="wsEndDate">{{ _('End date') }}</label>
+              <input type="date" class="form-control" id="wsEndDate" name="end_date" value="{{ workspace.end_date.strftime('%Y-%m-%d') if workspace.end_date else '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="wsItems">{{ _('Items / materials') }}</label>
+              <textarea class="form-control" id="wsItems" name="items" rows="2">{% if workspace.items %}{% if workspace.items is iterable and workspace.items is not string %}{{ workspace.items | join(', ') }}{% else %}{{ workspace.items }}{% endif %}{% endif %}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="wsScope">{{ _('Contract scope / description') }}</label>
+              <textarea class="form-control" id="wsScope" name="contract_details" rows="3">{{ workspace.contract_scope or '' }}</textarea>
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+              <div class="alert d-none mb-0" id="workspaceEditAlert" role="alert"></div>
+              <button class="btn btn-primary" type="submit">
+                <span class="spinner-border spinner-border-sm me-2 d-none" id="workspaceEditSpinner" aria-hidden="true"></span>
+                {{ _('Save changes') }}
+              </button>
+            </div>
+          </form>
+
+          <dl class="row mb-0">
+            <dt class="col-sm-4">{{ _('Contractor name') }}</dt>
+            <dd class="col-sm-8">{{ workspace.contractor_name or '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('GST Number') }}</dt>
+            <dd class="col-sm-8">{{ workspace.contractor_gst or '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('Start date') }}</dt>
+            <dd class="col-sm-8">{{ workspace.start_date.strftime('%d-%m-%Y') if workspace.start_date else '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('End date') }}</dt>
+            <dd class="col-sm-8">{{ workspace.end_date.strftime('%d-%m-%Y') if workspace.end_date else '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('Payment cycle') }}</dt>
+            <dd class="col-sm-8">{{ workspace.payment_cycle or '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('Payment duration (days)') }}</dt>
+            <dd class="col-sm-8">{{ workspace.payment_duration_days or '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('Quotation amount') }}</dt>
+            <dd class="col-sm-8">{{ workspace.quotation_amount or '—' }}</dd>
+
+            <dt class="col-sm-4">{{ _('Items / materials') }}</dt>
+            <dd class="col-sm-8">
+              {% if workspace.items %}
+                {% if workspace.items is mapping %}
+                  {{ workspace.items | dictsort | map('join', ': ') | join(', ') }}
+                {% elif workspace.items is iterable and workspace.items is not string %}
+                  {{ workspace.items | join(', ') }}
+                {% else %}
+                  {{ workspace.items }}
+                {% endif %}
+              {% else %}
+                {{ _('Not provided') }}
+              {% endif %}
+            </dd>
+
+            <dt class="col-sm-4">{{ _('Contract scope / description') }}</dt>
+            <dd class="col-sm-8">{{ workspace.contract_scope or _('No scope provided') }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h5 mb-0">{{ _('Invoices') }}</h2>
+            <small class="text-muted">{{ _('Uploaded invoices for this workspace') }}</small>
+          </div>
+          <span class="badge bg-secondary">{{ invoices|length }}</span>
+        </div>
+        <div class="card-body">
+          {% if invoices %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">{{ _('ID') }}</th>
+                  <th scope="col">{{ _('File name') }}</th>
+                  <th scope="col">{{ _('Created at') }}</th>
+                  <th scope="col" class="text-end">{{ _('Status') }}</th>
+                  <th scope="col" class="text-end">{{ _('Total') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for inv in invoices %}
+                <tr>
+                  <th scope="row">{{ inv.id }}</th>
+                  <td>
+                    <a href="{{ url_for('expenseai_invoices.invoice_detail', invoice_id=inv.id) }}" class="text-decoration-none">
+                      {{ inv.original_filename or inv.stored_filename or _('Invoice') }}
+                    </a>
+                  </td>
+                  <td>{{ inv.created_at.strftime('%d-%m-%Y %H:%M') if inv.created_at else '—' }}</td>
+                  <td class="text-end">
+                    <span class="badge bg-light text-dark border">{{ inv.processing_status or _('—') }}</span>
+                    <div class="small text-muted">{{ _('Compliance:') }} {{ inv.compliance_status or '—' }}</div>
+                  </td>
+                  <td class="text-end">{{ (inv.grand_total or inv.subtotal or 0) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="4" class="text-end">{{ _('Total received value') }}</th>
+                  <th class="text-end">{{ stats.received_value }}</th>
+                </tr>
+                {% set contract_value = (workspace.quotation_amount or 0) | float %}
+                {% if contract_value %}
+                <tr>
+                  <th colspan="4" class="text-end">{{ _('Remaining vs contract') }}</th>
+                  <th class="text-end">{{ (contract_value - stats.received_value) }}</th>
+                </tr>
+                {% endif %}
+              </tfoot>
+            </table>
+          </div>
+          {% else %}
+          <p class="text-muted mb-0">{{ _('No invoices uploaded yet.') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h2 class="h6 mb-0">{{ _('Payment confirmation') }}</h2>
+              <div class="text-muted small">{{ _('Record whether the contractor has been paid.') }}</div>
+            </div>
+            {% if workspace.payment_confirmed %}
+              <span class="badge bg-success">{{ _('Paid') }}</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">{{ _('Pending') }}</span>
+            {% endif %}
+          </div>
+          <div class="text-muted small mb-2">
+            {% if workspace.payment_confirmed %}
+              {{ _('Marked paid on') }} {{ workspace.payment_confirmed_at.strftime('%d-%m-%Y %H:%M') if workspace.payment_confirmed_at else _('just now') }}
+            {% else %}
+              {{ _('Only the creator can mark this paid. Daily reminders will continue until confirmation.') }}
+            {% endif %}
+          </div>
+          {% if can_confirm_payment %}
+            <div class="d-flex align-items-center gap-2">
+              <button
+                class="btn btn-success btn-sm"
+                id="paymentConfirmBtn"
+                data-endpoint="{{ url_for('expenseai_invoices.confirm_workspace_payment', workspace_id=workspace.id) }}"
+                data-success-text="{{ _('Marked paid. Reloading...') }}"
+                data-working-text="{{ _('Marking...') }}"
+                {% if workspace.payment_confirmed %}disabled{% endif %}
+              >
+                {{ _('Mark as paid') }}
+              </button>
+              <div class="alert d-none mb-0 py-1 px-2 small" id="paymentConfirmAlert" role="alert"></div>
+            </div>
+          {% else %}
+            <div class="text-muted small">{{ _('Payment confirmation is restricted to the workspace creator.') }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header">
+          <h2 class="h5 mb-0">{{ _('Upload invoice') }}</h2>
+        </div>
+        <div class="card-body">
+          <form class="d-flex flex-column gap-3" method="post" action="{{ url_for('expenseai_invoices.upload_invoice') }}" enctype="multipart/form-data">
+            {{ upload_form.csrf_token }}
+            {{ upload_form.file.label(class='form-label') }}
+            {{ upload_form.file(class='form-control', required=true) }}
+            {{ upload_form.workspace_id(type='hidden', value=workspace.id) }}
+            <button type="submit" class="btn btn-primary">{{ _('Upload invoice') }}</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-4">
+        <div class="card-header">
+          <h2 class="h5 mb-0">{{ _('Contacts') }}</h2>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-5">{{ _('Contractor contact') }}</dt>
+            <dd class="col-sm-7">{{ contact_email or _('Not provided') }}</dd>
+
+            <dt class="col-sm-5">{{ _('Phone') }}</dt>
+            <dd class="col-sm-7">{{ contact_phone or _('Not provided') }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+{{ super() }}
+<script src="{{ url_for('expenseai_web.static', filename='js/workspace_detail.js') }}" defer></script>
+{% endblock %}

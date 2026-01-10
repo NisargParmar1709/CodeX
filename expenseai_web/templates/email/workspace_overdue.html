@@ -1,0 +1,13 @@
+<p>Hi {{ contact_name or 'there' }},</p>
+
+<p>The contract workspace <strong>{{ workspace.name }}</strong> has passed its end date ({{ workspace.end_date }}).</p>
+
+<ul>
+  <li>Contractor: {{ workspace.contractor_name or 'N/A' }}</li>
+  <li>Payment cycle: {{ workspace.payment_cycle or 'N/A' }}</li>
+  <li>Quotation amount: {{ workspace.quotation_amount or 'N/A' }}</li>
+</ul>
+
+<p>Please review the invoices attached and settle any pending payments.</p>
+
+<p>Thanks,<br/>ExpenseAI</p>

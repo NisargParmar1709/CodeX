@@ -1,0 +1,15 @@
+<p>Hi {{ workspace.created_by_user.full_name if workspace.created_by_user else 'there' }},</p>
+
+<p>{{ days_left }} day(s) remain before the contract workspace <strong>{{ workspace.name }}</strong> reaches its end date ({{ workspace.end_date }}).</p>
+
+<ul>
+  <li>Contractor: {{ workspace.contractor_name or 'N/A' }}</li>
+  <li>Payment value: {{ workspace.quotation_amount or 'N/A' }}</li>
+  <li>End date: {{ workspace.end_date }}</li>
+</ul>
+
+<p>Please confirm whether payment has been sent to the contractor. If yes, open the workspace and click "Mark as paid" so we can notify the vendor.</p>
+
+<p><a href="{{ workspace_url }}">Open workspace</a></p>
+
+<p>Thanks,<br/>ExpenseAI</p>

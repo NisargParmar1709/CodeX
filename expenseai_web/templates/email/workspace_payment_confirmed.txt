@@ -1,0 +1,12 @@
+Hi {{ workspace.created_by_user.full_name if workspace.created_by_user else 'there' }},
+
+Payment has been marked complete for the workspace "{{ workspace.name }}".
+
+- Contractor: {{ workspace.contractor_name or 'N/A' }}
+- Payment value: {{ workspace.quotation_amount or 'N/A' }}
+- End date: {{ workspace.end_date }}
+
+You can view the status here: {{ workspace_url }}
+
+Thanks,
+Finvela

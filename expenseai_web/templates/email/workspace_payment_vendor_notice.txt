@@ -1,0 +1,10 @@
+Hi {{ workspace.contractor_name or 'there' }},
+
+The payment window for "{{ workspace.name }}" ends today ({{ workspace.end_date }}). Our records do not yet show a completed payment.
+
+If you have already received payment, no action is needed from your side. Otherwise, please reach out to your customer so they can complete the transfer.
+
+Workspace link: {{ workspace_url }}
+
+Thanks,
+Finvela

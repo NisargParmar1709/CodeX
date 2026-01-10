@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .workspace-hero {
+    background: linear-gradient(120deg, rgba(37, 99, 235, 0.14), rgba(16, 185, 129, 0.14));
+    border-radius: 24px;
+    padding: 24px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .workspace-card {
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 20px;
+    box-shadow: 0 30px 90px -60px rgba(30, 64, 175, 0.45);
+  }
+  .token-chip {
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: rgba(59, 130, 246, 0.12);
+    color: #1d4ed8;
+  }
+</style>
+
+<div class="container-xxl py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('expenseai_web.dashboard') }}">{{ _('Dashboard') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('expenseai_invoices.list_invoices') }}">{{ _('Invoices') }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ _('New contract workspace') }}</li>
+    </ol>
+  </nav>
+
+  <div class="workspace-hero mb-4">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+      <div class="d-flex gap-3 align-items-start">
+        <span class="fs-3">📑</span>
+        <div>
+          <p class="mb-1 token-chip">{{ _('Contract-aware AI parsing') }}</p>
+          <h1 class="h4 fw-bold mb-1">{{ _('Create a contract workspace') }}</h1>
+          <p class="mb-0 text-muted small">{{ _('Capture contractor identity, GST, payment terms, scope, and items so Gemini validates invoices against the contract automatically.') }}</p>
+        </div>
+      </div>
+      <div class="text-muted small">
+        <div>{{ _('1) Save workspace') }}</div>
+        <div>{{ _('2) Upload or attach invoices with workspace_id') }}</div>
+        <div>{{ _('3) Gemini cross-checks amounts, items, and dates') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card workspace-card">
+        <div class="card-header bg-transparent border-0 pb-0">
+          <h2 class="h5 fw-semibold mb-1">{{ _('Workspace details') }}</h2>
+          <p class="text-muted small mb-0">{{ _('All fields flow into the AI prompt for every invoice attached to this workspace.') }}</p>
+        </div>
+        <div class="card-body">
+          <form id="workspaceForm" class="row g-3" novalidate data-endpoint="{{ url_for('expenseai_invoices.manage_workspaces') }}" data-success-prefix="{{ _('Workspace created. ID:') }}" data-success-suffix="{{ _('Use this id during invoice upload.') }}" data-required-message="{{ _('Name and contractor are required.') }}">
+            <div class="col-md-6">
+              <label class="form-label" for="nameInput">{{ _('Workspace name') }}</label>
+              <input class="form-control" id="nameInput" name="name" required placeholder="{{ _('e.g., Site A Electrical Fitout') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="contractorName">{{ _('Contractor name') }}</label>
+              <input class="form-control" id="contractorName" name="contractor_name" required placeholder="{{ _('Sharma Contractors Pvt Ltd') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="contractorGst">{{ _('Contractor GST') }}</label>
+              <input class="form-control" id="contractorGst" name="contractor_gst" placeholder="22AAAAA0000A1Z5">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="contractorEmail">{{ _('Contractor email') }}</label>
+              <input type="email" class="form-control" id="contractorEmail" name="contractor_email" placeholder="vendor@example.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="contractorPhone">{{ _('Contractor phone') }}</label>
+              <input class="form-control" id="contractorPhone" name="contractor_phone" placeholder="+91-98765-43210">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="quotationAmount">{{ _('Quotation / contract value') }}</label>
+              <input type="number" step="0.01" class="form-control" id="quotationAmount" name="quotation_amount" placeholder="{{ _('1250000') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="paymentDuration">{{ _('Payment duration (days)') }}</label>
+              <input type="number" class="form-control" id="paymentDuration" name="payment_duration_days" placeholder="30">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="paymentCycle">{{ _('Payment cycle') }}</label>
+              <input class="form-control" id="paymentCycle" name="payment_cycle" placeholder="{{ _('monthly / milestone-based') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="startDate">{{ _('Start date') }}</label>
+              <input type="date" class="form-control" id="startDate" name="start_date">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="endDate">{{ _('End date') }}</label>
+              <input type="date" class="form-control" id="endDate" name="end_date">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="itemsInput">{{ _('Items / materials (comma separated)') }}</label>
+              <textarea class="form-control" id="itemsInput" name="items" rows="2" placeholder="{{ _('Steel beams, Electrical wiring, Floor epoxy') }}"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="scopeInput">{{ _('Contract scope / description') }}</label>
+              <textarea class="form-control" id="scopeInput" name="contract_details" rows="3" placeholder="{{ _('Civil, electrical, mezzanine buildout, safety compliance') }}"></textarea>
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+              <button class="btn btn-outline-secondary" type="reset">{{ _('Reset') }}</button>
+              <button class="btn btn-primary" type="submit">
+                <span class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true" id="submitSpinner"></span>
+                {{ _('Save workspace') }}
+              </button>
+            </div>
+          </form>
+          <div class="alert mt-3 d-none" id="workspaceAlert" role="alert"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card workspace-card mb-4">
+        <div class="card-header bg-transparent border-0 pb-0">
+          <h2 class="h6 fw-semibold mb-1">{{ _('How invoices link') }}</h2>
+          <p class="text-muted small mb-0">{{ _('Use the workspace id below during upload or bulk-attach later.') }}</p>
+        </div>
+        <div class="card-body small text-muted">
+          <ol class="mb-2 ps-3">
+            <li>{{ _('Create the workspace on this page.') }}</li>
+            <li>{{ _('Copy the returned workspace id.') }}</li>
+            <li>{{ _('In the dashboard upload modal, set workspace_id to bind the invoice.') }}</li>
+            <li>{{ _('Or call POST /invoices/workspaces/<id>/invoices with invoice_ids.') }}</li>
+          </ol>
+          <div class="alert alert-info bg-info-subtle border-0 text-info-emphasis mb-0">
+            <strong>{{ _('Tip:') }}</strong> {{ _('All contract details are injected into the Gemini prompt so mismatches on items, amounts, and dates are flagged automatically.') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="card workspace-card">
+        <div class="card-header bg-transparent border-0 pb-0">
+          <h2 class="h6 fw-semibold mb-1">{{ _('Recent workspaces') }}</h2>
+          <p class="text-muted small mb-0">{{ _('Grab an id to attach invoices right away.') }}</p>
+        </div>
+        <div class="card-body">
+          {% if existing_workspaces %}
+            <div class="list-group list-group-flush">
+              {% for ws in existing_workspaces %}
+                <div class="list-group-item d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="fw-semibold">{{ ws.name }}</div>
+                    <div class="text-muted small">{{ ws.contractor_name }} · {{ ws.contractor_gst or '—' }}</div>
+                    <div class="small text-muted">ID: <span class="text-monospace">{{ ws.id }}</span></div>
+                  </div>
+                  <span class="badge bg-light text-dark border">{{ _('Invoices:') }} {{ ws.invoices|length }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">{{ _('No workspaces yet. Create the first one using the form.') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('expenseai_web.static', filename='js/workspace_create.js') }}" defer></script>
+{% endblock %}

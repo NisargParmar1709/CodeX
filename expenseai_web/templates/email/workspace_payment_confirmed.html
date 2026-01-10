@@ -1,0 +1,13 @@
+<p>Hi {{ workspace.created_by_user.full_name if workspace.created_by_user else 'there' }},</p>
+
+<p>Payment has been marked complete for the workspace <strong>{{ workspace.name }}</strong>.</p>
+
+<ul>
+  <li>Contractor: {{ workspace.contractor_name or 'N/A' }}</li>
+  <li>Payment value: {{ workspace.quotation_amount or 'N/A' }}</li>
+  <li>End date: {{ workspace.end_date }}</li>
+</ul>
+
+<p>You can view the status here: <a href="{{ workspace_url }}">{{ workspace_url }}</a></p>
+
+<p>Thanks,<br/>ExpenseAI</p>

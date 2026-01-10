@@ -1,0 +1,207 @@
+{% extends "admin/base.html" %}
+{% block page_title %}Org Intelligence · {{ app_name }}{% endblock %}
+{% block meta_description %}Live, organization-scoped analytics for spend, compliance, risk, and operational velocity.{% endblock %}
+
+{% block head_extra %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --surface: #f8fafc;
+      --card: #ffffff;
+      --card-border: rgba(15, 23, 42, 0.08);
+      --card-glow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      --accent: #0ea5e9;
+      --accent-2: #f59e0b;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text-strong: #0f172a;
+      --text-muted: #475569;
+      --grid: rgba(15, 23, 42, 0.08);
+    }
+
+    body {
+      font-family: "Manrope", "Sora", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.08), transparent 32%),
+                  radial-gradient(circle at 80% 0%, rgba(245, 158, 11, 0.07), transparent 30%),
+                  #ffffff;
+      color: var(--text-strong);
+    }
+
+    .analytics-hub { display: flex; flex-direction: column; gap: 1rem; }
+    .hero-panel {
+      background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(248,250,252,0.96));
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-glow);
+      padding: 1.25rem 1.5rem;
+      position: sticky;
+      top: 72px;
+      z-index: 2;
+    }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .hero-title { display: flex; align-items: center; gap: 0.8rem; }
+    .hero-flag { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(145deg, #0ea5e9, #22c55e); display: grid; place-items: center; color: #0f172a; font-size: 1.4rem; box-shadow: 0 10px 22px rgba(14, 165, 233, 0.32); }
+    .hero-sub { color: var(--text-muted); }
+
+    .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    .select-lite { background: #ffffff; color: var(--text-strong); border: 1px solid var(--card-border); border-radius: 12px; padding: 0.6rem 0.8rem; min-width: 160px; }
+    .pill-btn { border: 1px solid var(--card-border); background: #ffffff; color: var(--text-strong); padding: 0.5rem 0.8rem; border-radius: 999px; cursor: pointer; transition: all 0.2s ease; }
+    .pill-btn.active { background: linear-gradient(135deg, #0ea5e9, #22c55e); color: #0f172a; box-shadow: 0 12px 26px rgba(34, 197, 94, 0.2); border-color: transparent; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+    .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 1rem; box-shadow: var(--card-glow); position: relative; overflow: hidden; }
+    .kpi-card:before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 18% 22%, rgba(14,165,233,0.14), transparent 38%); pointer-events: none; }
+    .kpi-label { color: var(--text-muted); font-size: 0.95rem; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.01em; }
+    .kpi-meta { display: flex; align-items: center; gap: 0.35rem; color: var(--text-muted); font-weight: 600; }
+    .status-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border-radius: 12px; border: 1px solid var(--card-border); background: rgba(14, 165, 233, 0.08); color: var(--text-strong); font-weight: 600; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 1rem; box-shadow: var(--card-glow); min-height: 280px; }
+    .card h6 { margin: 0 0 0.35rem 0; color: var(--text-strong); letter-spacing: 0.01em; }
+    .card .subtext { color: var(--text-muted); font-size: 0.9rem; }
+    .chart-shell { width: 100%; height: 300px; min-height: 260px; max-height: 340px; }
+    .chart-shell.tall { height: 340px; max-height: 360px; }
+    canvas.chart-shell { display: block; }
+
+    .meta-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .meta-pill { border-radius: 999px; border: 1px solid var(--card-border); padding: 0.35rem 0.75rem; color: var(--text-muted); background: rgba(15, 23, 42, 0.04); font-size: 0.9rem; }
+
+    .events { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+    .event { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--card-border); background: rgba(15,23,42,0.02); border-radius: 12px; padding: 0.6rem 0.75rem; }
+    .event small { color: var(--text-muted); }
+
+    .badge-severity { padding: 0.25rem 0.55rem; border-radius: 8px; border: 1px solid var(--card-border); font-weight: 700; font-size: 0.85rem; }
+    .badge-severity.CRITICAL { color: #ef4444; background: rgba(239,68,68,0.12); }
+    .badge-severity.HIGH { color: #f59e0b; background: rgba(245,158,11,0.14); }
+    .badge-severity.MEDIUM { color: #0ea5e9; background: rgba(14,165,233,0.12); }
+    .badge-severity.LOW { color: #22c55e; background: rgba(34,197,94,0.12); }
+
+    @media (max-width: 992px) { .hero-panel { top: 62px; } }
+  </style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="analytics-hub" aria-label="Organization analytics workspace">
+  <section class="hero-panel">
+    <div class="hero-top">
+      <div class="hero-title">
+        <div class="hero-flag"><i class="bi bi-bezier2"></i></div>
+        <div>
+          <h1 class="h4 mb-1">Live Org Intelligence</h1>
+          <div class="hero-sub small">{{ organization.name }} · Trusted spend, compliance, and risk telemetry</div>
+        </div>
+      </div>
+      <div class="controls" aria-label="Live controls">
+        <span id="live-pill" class="status-badge"><span class="spinner-border spinner-border-sm"></span> Live</span>
+        <select id="rangeSelect" class="select-lite" aria-label="Date range">
+          <option value="30">Last 30 days</option>
+          <option value="90" selected>Last 90 days</option>
+          <option value="180">Last 180 days</option>
+          <option value="365">Last 365 days</option>
+        </select>
+        <div class="controls">
+          <button class="pill-btn active" data-cadence="week">Weekly</button>
+          <button class="pill-btn" data-cadence="day">Daily</button>
+          <button class="pill-btn" data-cadence="month">Monthly</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-grid" aria-label="Key metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Total spend</div>
+        <div class="kpi-value" id="metric-total-amount">—</div>
+        <div class="kpi-meta"><i class="bi bi-arrow-repeat"></i><span id="metric-ready-ratio">— ready</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Invoices</div>
+        <div class="kpi-value" id="metric-total-count">—</div>
+        <div class="kpi-meta"><i class="bi bi-diagram-3"></i><span id="metric-cadence"></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Overdue exposure</div>
+        <div class="kpi-value" id="metric-overdue-amount">—</div>
+        <div class="kpi-meta text-warning"><i class="bi bi-alarm"></i><span id="metric-overdue-count">— cases</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Aging</div>
+        <div class="kpi-value" id="metric-avg-age">—</div>
+        <div class="kpi-meta"><i class="bi bi-clock-history"></i><span>days avg</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Risk</div>
+        <div class="kpi-value" id="metric-risk">—</div>
+        <div class="kpi-meta"><i class="bi bi-shield-check"></i><span>composite</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">AI confidence</div>
+        <div class="kpi-value" id="metric-confidence">—</div>
+        <div class="kpi-meta"><i class="bi bi-cpu"></i><span id="metric-processing">— hrs to ready</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card" aria-label="Trend">
+      <h6><i class="bi bi-activity"></i> Velocity</h6>
+      <div class="subtext">Amount + volume over time, colored by ready throughput.</div>
+      <canvas id="chart-trend" class="chart-shell tall" data-height="340"></canvas>
+    </div>
+    <div class="card" aria-label="Processing health">
+      <h6><i class="bi bi-circle-half"></i> Processing health</h6>
+      <div class="subtext">Share of invoices by processing status.</div>
+      <canvas id="chart-processing" class="chart-shell" data-height="300"></canvas>
+      <div class="meta-row">
+        <span class="meta-pill" id="meta-processing"></span>
+      </div>
+    </div>
+    <div class="card" aria-label="Compliance and risk">
+      <h6><i class="bi bi-shield-lock"></i> Compliance & risk</h6>
+      <div class="subtext">Distribution of compliance states and risk buckets.</div>
+      <canvas id="chart-compliance" class="chart-shell" data-height="300"></canvas>
+      <div class="meta-row" id="meta-risk"></div>
+    </div>
+    <div class="card" aria-label="Aging">
+      <h6><i class="bi bi-hourglass-split"></i> Aging bands</h6>
+      <div class="subtext">Count of invoices by age band.</div>
+      <canvas id="chart-aging" class="chart-shell" data-height="300"></canvas>
+    </div>
+    <div class="card" aria-label="Vendors">
+      <h6><i class="bi bi-buildings"></i> Vendor concentration</h6>
+      <div class="subtext">Top vendors by spend inside the window.</div>
+      <canvas id="chart-vendors" class="chart-shell" data-height="300"></canvas>
+    </div>
+    <div class="card" aria-label="HSN taxonomy">
+      <h6><i class="bi bi-grid"></i> HSN/SAC mix</h6>
+      <div class="subtext">Line-item spend split by HSN/SAC.</div>
+      <canvas id="chart-hsn" class="chart-shell" data-height="300"></canvas>
+    </div>
+    <div class="card" aria-label="Heatmap">
+      <h6><i class="bi bi-thermometer-half"></i> Activity heatmap</h6>
+      <div class="subtext">Upload density by weekday/hour.</div>
+      <div id="chart-heatmap" class="chart-shell"></div>
+    </div>
+    <div class="card" aria-label="Workload">
+      <h6><i class="bi bi-people"></i> Assignee load</h6>
+      <div class="subtext">Distribution of invoices by assignee.</div>
+      <canvas id="chart-assignees" class="chart-shell" data-height="300"></canvas>
+    </div>
+    <div class="card" aria-label="Signals">
+      <h6><i class="bi bi-broadcast-pin"></i> Live signals</h6>
+      <div class="subtext">Latest events and compliance findings in scope.</div>
+      <div class="events" id="events-list"></div>
+      <div class="meta-row" id="findings-row"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('expenseai_web.static', filename='js/admin-analytics.js') }}"></script>
+{% endblock %}

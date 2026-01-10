@@ -1,0 +1,9 @@
+<p>Hi {{ workspace.contractor_name or 'there' }},</p>
+
+<p>The payment window for <strong>{{ workspace.name }}</strong> ends today ({{ workspace.end_date }}). Our records do not yet show a completed payment.</p>
+
+<p>If you have already received payment, no action is needed from your side. Otherwise, please reach out to your customer so they can complete the transfer.</p>
+
+<p>You can view the workspace status here: <a href="{{ workspace_url }}">{{ workspace_url }}</a></p>
+
+<p>Thanks,<br/>ExpenseAI</p>

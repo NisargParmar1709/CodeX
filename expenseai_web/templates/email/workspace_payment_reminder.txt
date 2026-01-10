@@ -1,0 +1,14 @@
+Hi {{ workspace.created_by_user.full_name if workspace.created_by_user else 'there' }},
+
+{{ days_left }} day(s) remain before the contract workspace "{{ workspace.name }}" reaches its end date ({{ workspace.end_date }}).
+
+- Contractor: {{ workspace.contractor_name or 'N/A' }}
+- Payment value: {{ workspace.quotation_amount or 'N/A' }}
+- End date: {{ workspace.end_date }}
+
+Please confirm whether payment has been sent to the contractor. If yes, open the workspace and click "Mark as paid" so we can notify the vendor.
+
+Workspace link: {{ workspace_url }}
+
+Thanks,
+Finvela

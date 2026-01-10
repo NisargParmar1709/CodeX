@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-xxl py-4">
+  {% set is_contractor = current_user.has_role('contractor') %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('expenseai_web.dashboard') }}">{{ _('Dashboard') }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ _('Contract workspaces') }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    {% if not is_contractor %}
+      <a class="btn btn-primary" href="{{ url_for('expenseai_web.create_workspace_page') }}">
+        <i class="bi bi-plus-lg me-1"></i>{{ _('Create workspace') }}
+      </a>
+    {% endif %}
+    <a class="btn btn-outline-primary" href="{{ url_for('expenseai_web.list_workspaces_page') }}">
+      <i class="bi bi-list-task me-1"></i>{{ _('Refresh list') }}
+    </a>
+  </div>
+
+  {% if not workspaces %}
+    <div class="alert alert-info" role="alert">
+      {{ _('No contract workspaces yet. Create one to start uploading invoices against it.') }}
+    </div>
+  {% else %}
+    <div class="row g-4">
+      {% for ws in workspaces %}
+        <div class="col-lg-6">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h2 class="h5 mb-1"><a href="{{ url_for('expenseai_web.workspace_detail_page', workspace_id=ws.id) }}" class="text-decoration-none">{{ ws.name }}</a></h2>
+                  <div class="text-muted small">{{ ws.contractor_name }} · {{ ws.contractor_gst or '—' }}</div>
+                </div>
+                <span class="badge bg-light text-dark border">ID: {{ ws.id }}</span>
+              </div>
+              <p class="small text-muted mb-2">{{ ws.contract_scope or _('No scope provided') }}</p>
+              <div class="small text-muted mb-3">
+                <div>{{ _('Payment cycle:') }} {{ ws.payment_cycle or '—' }}</div>
+                <div>{{ _('Payment duration (days):') }} {{ ws.payment_duration_days or '—' }}</div>
+                <div>{{ _('Window:') }} {{ ws.start_date or '—' }} → {{ ws.end_date or '—' }}</div>
+                <div>{{ _('Quotation:') }} {{ ws.quotation_amount or '—' }}</div>
+                <div>{{ _('Invoices attached:') }} {{ ws.invoices|length }}</div>
+              </div>
+              <form class="d-flex flex-column gap-2" method="post" action="{{ url_for('expenseai_invoices.upload_invoice') }}" enctype="multipart/form-data">
+                {{ upload_form.csrf_token }}
+                {{ upload_form.file.label(class='form-label') }}
+                {{ upload_form.file(class='form-control', required=true) }}
+                {{ upload_form.workspace_id(type='hidden', value=ws.id) }}
+                <div class="d-flex gap-2">
+                  <a class="btn btn-outline-secondary" href="{{ url_for('expenseai_web.workspace_detail_page', workspace_id=ws.id) }}">{{ _('Open workspace') }}</a>
+                  <button type="submit" class="btn btn-primary">{{ _('Upload invoice to this workspace') }}</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

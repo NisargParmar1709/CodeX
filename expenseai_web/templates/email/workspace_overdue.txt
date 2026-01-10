@@ -1,0 +1,12 @@
+Hi {{ contact_name or 'there' }},
+
+The contract workspace "{{ workspace.name }}" has passed its end date ({{ workspace.end_date }}).
+
+- Contractor: {{ workspace.contractor_name or 'N/A' }}
+- Payment cycle: {{ workspace.payment_cycle or 'N/A' }}
+- Quotation amount: {{ workspace.quotation_amount or 'N/A' }}
+
+Please review the invoices attached and settle any pending payments.
+
+Thanks,
+Finvela
